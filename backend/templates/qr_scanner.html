@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        #scanner-container {
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            position: relative;
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .scanning-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #667eea, transparent);
+            animation: scan 2s infinite;
+        }
+        
+        @keyframes scan {
+            0%, 100% { top: 0; }
+            50% { top: 100%; }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .result-section.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-title {
+            color: #667eea;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .data-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-align: left;
+            border-left: 4px solid #667eea;
+        }
+        
+        .data-label {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .data-value {
+            color: #333;
+            font-size: 16px;
+            word-break: break-word;
+        }
+        
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+        
+        .status-message.show {
+            display: block;
+        }
+        
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #555;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 QR Code Scanner</h1>
+        <p class="subtitle">Scan a QR code to view profile information</p>
+        
+        <div id="scanner-container">
+            <video id="video" playsinline></video>
+            <div class="scanning-line"></div>
+        </div>
+        
+        <div id="status-message" class="status-message"></div>
+        
+        <div class="button-group">
+            <button id="start-btn" class="btn-primary" onclick="startScanner()">Start Scanner</button>
+            <button id="stop-btn" class="btn-secondary" onclick="stopScanner()" disabled>Stop Scanner</button>
+        </div>
+        
+        <div id="result-section" class="result-section">
+            <div class="result-title">✓ Profile Information</div>
+            <div id="result-data"></div>
+        </div>
+        
+        <div class="info-box">
+            <strong>💡 Tips:</strong>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li>Make sure the camera has permission</li>
+                <li>Hold the QR code steady in good lighting</li>
+                <li>The scanner will detect automatically</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Include jsQR library for QR code detection -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    
+    <script>
+        let video = document.getElementById('video');
+        let canvas = null;
+        let canvasContext = null;
+        let isScanning = false;
+        let scannedTokens = new Set();
+        
+        async function startScanner() {
+            try {
+                document.getElementById('status-message').classList.remove('show');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                
+                video.srcObject = stream;
+                video.play();
+                
+                isScanning = true;
+                document.getElementById('start-btn').disabled = true;
+                document.getElementById('stop-btn').disabled = false;
+                
+                showMessage('Scanner started. Point at a QR code...', 'info');
+                
+                // Create canvas for QR detection
+                canvas = document.createElement('canvas');
+                canvasContext = canvas.getContext('2d');
+                
+                // Wait for video to load
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    scanQRCode();
+                };
+            } catch (err) {
+                console.error('Camera error:', err);
+                showMessage('Camera access denied or not available', 'error');
+                document.getElementById('start-btn').disabled = false;
+            }
+        }
+        
+        function stopScanner() {
+            isScanning = false;
+            const stream = video.srcObject;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            video.srcObject = null;
+            
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('stop-btn').disabled = true;
+            showMessage('Scanner stopped', 'info');
+        }
+        
+        function scanQRCode() {
+            if (!isScanning) return;
+            
+            try {
+                canvasContext.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = canvasContext.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, canvas.width, canvas.height);
+                
+                if (code && code.data) {
+                    handleQRCode(code.data);
+                }
+            } catch (err) {
+                console.error('QR scan error:', err);
+            }
+            
+            requestAnimationFrame(scanQRCode);
+        }
+        
+        function handleQRCode(qrData) {
+            // Check if token already scanned (prevent duplicates)
+            if (scannedTokens.has(qrData)) {
+                return;
+            }
+            
+            // Extract token from URL if it's a URL
+            const url = new URL(qrData, window.location.origin);
+            const token = url.searchParams.get('token');
+            
+            if (!token) {
+                showMessage('Invalid QR code format', 'error');
+                return;
+            }
+            
+            scannedTokens.add(qrData);
+            
+            // Fetch data using the token
+            fetchQRData(token);
+        }
+        
+        async function fetchQRData(token) {
+            try {
+                isScanning = false;
+                showMessage('Loading profile...', 'info');
+                
+                const response = await fetch(`/api/get-qr-data?token=${encodeURIComponent(token)}`);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    displayProfileData(result.data);
+                    showMessage('Profile loaded successfully!', 'success');
+                    stopScanner();
+                } else {
+                    showMessage(result.message || 'Failed to load profile', 'error');
+                    isScanning = true;
+                    scannedTokens.delete(token);
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                showMessage('Error loading profile: ' + err.message, 'error');
+                isScanning = true;
+                scannedTokens.delete(token);
+            }
+        }
+        
+        function displayProfileData(data) {
+            const resultSection = document.getElementById('result-section');
+            const resultData = document.getElementById('result-data');
+            
+            let html = '';
+            
+            const fields = [
+                { label: 'Name', value: data.name },
+                { label: 'Age', value: data.age },
+                { label: 'Location', value: data.location },
+                { label: 'Phone', value: data.phone },
+                { label: 'Email', value: data.email },
+                { label: 'Contact', value: data.contact },
+                { label: 'LinkedIn', value: data.linkedin },
+                { label: 'GitHub', value: data.github }
+            ];
+            
+            fields.forEach(field => {
+                if (field.value) {
+                    const displayValue = field.value.startsWith('http') 
+                        ? `<a href="${field.value}" target="_blank">${field.value}</a>`
+                        : field.value;
+                    html += `
+                        <div class="data-item">
+                            <div class="data-label">${field.label}</div>
+                            <div class="data-value">${displayValue}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            resultData.innerHTML = html;
+            resultSection.classList.add('show');
+        }
+        
+        function showMessage(message, type) {
+            const statusEl = document.getElementById('status-message');
+            statusEl.textContent = message;
+            statusEl.className = `status-message show ${type}`;
+        }
+        
+        // Auto-start scanner on page load
+        window.addEventListener('load', () => {
+            setTimeout(startScanner, 500);
+        });
+        
+        // Stop scanner when leaving page
+        window.addEventListener('beforeunload', stopScanner);
+    </script>
+</body>
+</html>
